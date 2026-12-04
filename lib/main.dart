@@ -330,145 +330,35 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       isDone: true,
     ),
     PlanItem(
-      title: 'Web Development (HTML, CSS, JS) ማጥናት',
+     title: 'Web Development (HTML, CSS, JS) ማጥናት',
       category: 'ትምህርት',
       courseTitle: 'Web Development (HTML, CSS, JS)',
       dueDate: DateTime(2026, 11, 30),
     ),
   ];
-
-  @override
-  void dispose() {
-    _stopSpeaking();
-    _planController.dispose();
-    super.dispose();
-  }
-
-  void _openWeeklyLessonInCourse(WeeklyLesson lesson) {
-    CourseType? matched;
-    for (final c in _courses) {
-      if (c.title == lesson.courseTitle) {
-        matched = c;
-        break;
-      }
-    }
-    setState(() {
-      _selectedCourseTitle = matched?.title;
-      _selectedPlanForCourse = PlanItem(
-        title: '${lesson.dayName}፡ ${lesson.lessonTitle}',
-        category: 'ትምህርት',
-        courseTitle: lesson.courseTitle,
-      );
-      _selectedIndex = 2;
-    });
-  }
-
-  void _openMonthlyLessonInCourse(MonthlyLesson lesson) {
-    CourseType? matched;
-    for (final c in _courses) {
-      if (c.title == lesson.courseTitle) {
-        matched = c;
-        break;
-      }
-    }
-    setState(() {
-      _selectedCourseTitle = matched?.title;
-      _selectedPlanForCourse = PlanItem(
-        title: '${lesson.weekLabel}፡ ${lesson.lessonTitle}',
-        category: 'ትምህርት',
-        courseTitle: lesson.courseTitle,
-      );
-      _selectedIndex = 2;
-    });
-  }
-
-  int _calculateCurrentScore(CourseType course) {
-    var score = 0;
-    for (var i = 0; i < course.classWork.length; i++) {
-      final chosen = _selectedAnswers['${course.title}_$i'];
-      if (chosen != null && chosen == course.classWork[i].correctIndex) {
-        score++;
-      }
-    }
-    return score;
-  }
-
-  void _onSelectOptionAndAutoSave(CourseType course, String key, int optIdx) {
-    setState(() {
-      _selectedAnswers[key] = optIdx;
-      _savedMarks[course.title] = _calculateCurrentScore(course);
-    });
-  }
-
-  int get _totalSavedMarks =>
-      _savedMarks.values.fold(0, (sum, value) => sum + value);
-
-  int get _totalPossibleMarks =>
-      _courses.fold(0, (sum, c) => sum + c.classWork.length);
-
-  CourseType? _matchCourseForPlan(PlanItem plan) {
-    if (plan.courseTitle != null) {
-      for (final c in _courses) {
-        if (c.title == plan.courseTitle) return c;
-      }
-    }
-    for (final c in _courses) {
-      if (plan.title.toLowerCase().contains(c.title.toLowerCase())) {
-        return c;
-      }
-    }
-    if (_selectedCourseTitle != null) {
-      for (final c in _courses) {
-        if (c.title == _selectedCourseTitle) return c;
-      }
-    }
-    return null;
-  }
-
-  void _openPlanItemInCourse(PlanItem plan) {
-    final matched = _matchCourseForPlan(plan);
-    setState(() {
-      _selectedPlanForCourse = plan;
-      _selectedCourseTitle = matched?.title;
-      _selectedIndex = 2;
-    });
-  }
-
-  void _openCourseFromPlanButton() {
-    final activePlan = _selectedPlanForCourse ??
-        (_filteredPlans.isNotEmpty ? _filteredPlans.first : null);
-    if (activePlan != null) {
-      _openPlanItemInCourse(activePlan);
-    } else {
-      setState(() {
-        _selectedPlanForCourse = null;
-        _selectedIndex = 2;
-      });
-    }
-  }
-
   void _stopSpeaking() {
-    final synth = _speechSynthesis;
-    if (synth != null) {
-      try {
-        synth.cancel();
-      } catch (_) {}
-    }
     if (mounted) {
       setState(() => _isSpeaking = false);
     }
   }
 
   void _speakPlans() {
-    final synth = _speechSynthesis;
-    if (synth == null) {
+    final visiblePlans = _filteredPlans;
+    if (visiblePlans.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('ይህ ብራውዘር የድምጽ ማንበብ (Speech) አይደግፍም።'),
-        ),
+        const SnackBar(content: Text('በዚህ ዝርዝር ውስጥ የሚነበብ ዕቅድ የለም።')),
       );
       return;
     }
+
+    setState(() => _isSpeaking = true);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('ጠቅላላ ${visiblePlans.length} ዕቅዶች ተዘጋጅተዋል።'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
 
     final visiblePlans = _filteredPlans;
     final String textToRead;
